@@ -155,6 +155,22 @@ function SiteFooter() {
         label="Facebook групата ни"
         className="inline-flex items-center gap-2 font-display text-xs uppercase tracking-widest text-secondary transition hover:text-primary"
       />
+      <button
+        onClick={() => {
+          const data: Record<string, unknown> = {};
+          for (const k of ["team", "gallery", "about-text", "about-photo", "competitions"]) {
+            const raw = localStorage.getItem(k);
+            if (raw) data[k] = JSON.parse(raw);
+          }
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+          a.download = "orion-danni.json";
+          a.click();
+        }}
+        className="mt-3 block w-full text-xs underline transition hover:text-primary"
+      >
+        💾 Изтегли данните на клуба
+      </button>
       <p className="mt-3">© 2026 Робоклуб Орион Джуниър · СУ „Любен Каравелов“, Добрич</p>
     </footer>
   );
