@@ -10,7 +10,7 @@ describe("Facebook link", () => {
     const link = screen.getByRole("link", { name: "Нашата Facebook група" });
 
     expect(link.getAttribute("href")).toBe(
-      "https://www.facebook.com/groups/1511017590893207",
+      "https://www.facebook.com/groups/1511017590893207/",
     );
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
@@ -18,6 +18,6 @@ describe("Facebook link", () => {
   });
 
   it("keeps the shared URL constant identical to the href", () => {
-    expect(FACEBOOK_URL).toBe("https://www.facebook.com/groups/1511017590893207");
+    expect(FACEBOOK_URL).toBe("https://www.facebook.com/groups/1511017590893207/");
   });
 });

@@ -1,4 +1,4 @@
-export const FACEBOOK_URL = "https://www.facebook.com/groups/1511017590893207";
+export const FACEBOOK_URL = "https://www.facebook.com/groups/1511017590893207/";
 
 export function FacebookIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
