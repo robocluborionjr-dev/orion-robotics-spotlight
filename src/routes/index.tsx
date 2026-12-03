@@ -111,6 +111,11 @@ function Gallery() {
   );
 }
 
+function AboutText() {
+  const [text, setText] = useStored("about-text", "");
+  return <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder="Напишете нещо за клуба..." className="mt-6 w-full resize-y rounded-lg border bg-card px-4 py-3 outline-none focus:border-primary" />;
+}
+
 function Index() {
   const [clicks, setClicks] = useState(0);
   return (
@@ -146,7 +151,9 @@ function Index() {
       </section>
       <Gallery />
       <section id="about" className="mx-auto max-w-6xl px-6 py-20">
-        <div className="grid gap-6 md:grid-cols-3">
+        <h2 className="font-display text-3xl text-primary">За нас</h2>
+        <AboutText />
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
           {[["⚙️", "Конструиране", "Сглобяваме роботи от идея до движение."], ["💻", "Програмиране", "Даваме им мозък с код и сензори."], ["🏆", "Състезания", "Представяме Добрич с гордост."]].map(([e, t, d]) => (
             <div key={t} className="rounded-lg border bg-card p-8 transition hover:-translate-y-1 hover:border-primary">
               <div className="text-4xl">{e}</div><h3 className="mt-4 font-display text-xl">{t}</h3><p className="mt-2 text-muted-foreground">{d}</p>
