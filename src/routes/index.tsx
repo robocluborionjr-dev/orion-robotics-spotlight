@@ -17,6 +17,20 @@ export const Route = createFileRoute("/")({
 
 const MEMBERS = ["Георги Петров", "Мартин Донев", "Валентин Илиев", "Християн Николов"];
 const COLORS = ["bg-primary", "bg-secondary", "bg-accent", "bg-primary"];
+const colorOf = (i: number) => COLORS[i] ?? "bg-primary";
+
+type Member = { role: string; skills: string; photo: string };
+type Team = Record<string, Member>;
+
+const mergeMember = (base: Member | undefined, p: Partial<Member> = {}): Member => ({
+  role: p.role ?? base?.role ?? "",
+  skills: p.skills ?? base?.skills ?? "",
+  photo: p.photo ?? base?.photo ?? "",
+});
+
+const EMPTY_TEAM: Team = Object.fromEntries(
+  MEMBERS.map((m) => [m, mergeMember(undefined)] as [string, Member]),
+);
 
 function useStored<T>(key: string, init: T) {
   const [v, setV] = useState<T>(init);
@@ -48,24 +62,6 @@ function Robot() {
   );
 }
 
-function MemberCard({ name, i }: { name: string; i: number }) {
-  const [skills, setSkills] = useStored(`skills-${i}`, "");
-  const [role, setRole] = useStored(`role-${i}`, "");
-  const [photo, setPhoto] = useStored(`photo-${i}`, "");
-  const ref = useRef<HTMLInputElement>(null);
-  return (
-    <div className="group rounded-lg border bg-card p-6 backdrop-blur transition hover:-translate-y-2 hover:glow">
-      <button onClick={() => ref.current?.click()} className={`mx-auto flex h-28 w-28 items-center justify-center overflow-hidden rounded-full ${COLORS[i]} font-display text-3xl text-primary-foreground`} title="Качи снимка">
-        {photo ? <img src={photo} alt={name} className="h-full w-full object-cover" /> : name.split(" ").map((p) => p[0]).join("")}
-      </button>
-      <input ref={ref} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setPhoto(await shrink(f, 300)); }} />
-      <h3 className="mt-4 text-center font-display text-lg">{name}</h3>
-      <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Роля в отбора..." className="mt-3 w-full rounded-md border bg-background/50 px-3 py-2 text-center text-sm text-secondary outline-none focus:border-primary" />
-      <textarea value={skills} onChange={(e) => setSkills(e.target.value)} rows={4} placeholder="Способности: програмиране, конструиране, сглобяване..." className="mt-3 w-full resize-none rounded-md border bg-background/50 px-3 py-2 text-sm outline-none focus:border-primary" />
-    </div>
-  );
-}
-
 function shrink(file: File, max: number): Promise<string> {
   return new Promise((res) => {
     const img = new Image();
@@ -77,6 +73,101 @@ function shrink(file: File, max: number): Promise<string> {
     };
     img.src = URL.createObjectURL(file);
   });
+}
+
+function Avatar({ member, name, color, size }: { member: Member; name: string; color: string; size: string }) {
+  const initials = name.split(" ").map((p) => p.charAt(0)).join("");
+  if (member.photo) return <img src={member.photo} alt={name} className={`${size} rounded-full object-cover`} />;
+  return <div className={`${size} flex items-center justify-center rounded-full ${color} font-display text-primary-foreground`}>{initials}</div>;
+}
+
+function MemberCard({ name, i, member, onOpen, onPhoto }: {
+  name: string; i: number; member: Member; onOpen: () => void; onPhoto: (data: string) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <div
+      role="button" tabIndex={0} onClick={onOpen}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}
+      className="group cursor-pointer rounded-lg border bg-card p-6 text-left backdrop-blur transition hover:-translate-y-2 hover:glow focus:outline-none focus-visible:border-primary"
+    >
+      <div className="relative mx-auto w-fit">
+        <Avatar member={member} name={name} color={colorOf(i)} size="h-28 w-28 text-3xl" />
+        <button
+          onClick={(e) => { e.stopPropagation(); ref.current?.click(); }}
+          title="Качи снимка"
+          className="absolute -bottom-1 -right-1 rounded-full border bg-background p-2 text-xs transition hover:scale-110"
+        >📷</button>
+        <input ref={ref} type="file" accept="image/*" hidden onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (f) onPhoto(await shrink(f, 300));
+        }} />
+      </div>
+      <h3 className="mt-4 text-center font-display text-lg">{name}</h3>
+      <p className="mt-2 text-center text-sm text-secondary">{member.role || "Попълни роля..."}</p>
+      <p className="mt-2 line-clamp-3 text-center text-sm text-muted-foreground">{member.skills || "Попълни способности..."}</p>
+      <p className="mt-4 text-center text-xs text-muted-foreground opacity-0 transition group-hover:opacity-100">Натисни за профил →</p>
+    </div>
+  );
+}
+
+function MemberModal({ name, i, member, onChange, onClose }: {
+  name: string; i: number; member: Member;
+  onChange: (patch: Partial<Member>) => void; onClose: () => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog" aria-modal="true" aria-label={`Профил: ${name}`}
+      onClick={onClose}
+      className="animate-fadein fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-sm"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-pop relative w-full max-w-2xl overflow-hidden rounded-lg border bg-card p-6 shadow-2xl md:p-8"
+      >
+        <button onClick={onClose} aria-label="Затвори" className="absolute right-4 top-4 rounded-full border px-3 py-1 text-sm transition hover:border-primary hover:text-primary">✕</button>
+        <div className="flex flex-col items-center gap-6 md:flex-row md:items-start">
+          <div className="shrink-0 text-center">
+            <div className="mx-auto w-fit glow rounded-full"><Avatar member={member} name={name} color={colorOf(i)} size="h-40 w-40 text-5xl" /></div>
+            <input ref={ref} type="file" accept="image/*" hidden onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (f) onChange({ photo: await shrink(f, 600) });
+            }} />
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button onClick={() => ref.current?.click()} className="rounded-full bg-secondary px-4 py-2 font-display text-xs text-primary-foreground transition hover:scale-105">Качи снимка</button>
+              {member.photo && <button onClick={() => onChange({ photo: "" })} className="rounded-full border px-4 py-2 text-xs transition hover:border-primary">Премахни</button>}
+            </div>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Профил на член</p>
+            <h3 className="mt-1 font-display text-2xl text-primary">{name}</h3>
+            <label className="mt-5 block text-xs uppercase tracking-widest text-muted-foreground">Роля в отбора</label>
+            <input
+              value={member.role} onChange={(e) => onChange({ role: e.target.value })}
+              placeholder="Напр. водач на екипа, пилот, инженер..."
+              className="mt-1 w-full rounded-md border bg-background/60 px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
+            />
+            <label className="mt-4 block text-xs uppercase tracking-widest text-muted-foreground">Способности</label>
+            <textarea
+              value={member.skills} onChange={(e) => onChange({ skills: e.target.value })}
+              rows={6} placeholder="Програмиране, конструиране, сглобяване, механика, сензори..."
+              className="mt-1 w-full resize-y rounded-md border bg-background/60 px-3 py-2 text-sm outline-none focus:border-primary"
+            />
+            <p className="mt-3 text-xs text-muted-foreground">Всичко се запазва автоматично.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Gallery() {
@@ -118,6 +209,14 @@ function AboutText() {
 
 function Index() {
   const [clicks, setClicks] = useState(0);
+  const [team, setTeam] = useStored<Team>("team", EMPTY_TEAM);
+  const [openMember, setOpenMember] = useState<string | null>(null);
+
+  const patch = (name: string, p: Partial<Member>) =>
+    setTeam({ ...team, [name]: mergeMember(team[name], p) });
+
+  const shown = openMember ? mergeMember(team[openMember]) : null;
+
   return (
     <main className="overflow-hidden">
       <nav className="fixed inset-x-0 top-0 z-40 border-b bg-background/70 backdrop-blur">
@@ -144,9 +243,11 @@ function Index() {
       </header>
       <section id="team" className="mx-auto max-w-6xl px-6 py-20">
         <h2 className="font-display text-3xl text-primary">Нашият отбор</h2>
-        <p className="mt-2 text-muted-foreground">Натисни кръга, за да сложиш снимка, и попълни способностите.</p>
+        <p className="mt-2 text-muted-foreground">Натисни картичка, за да видиш профила със снимка, роля и способности.</p>
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {MEMBERS.map((m, i) => <MemberCard key={m} name={m} i={i} />)}
+          {MEMBERS.map((m, i) => (
+            <MemberCard key={m} name={m} i={i} member={mergeMember(team[m])} onOpen={() => setOpenMember(m)} onPhoto={(data) => patch(m, { photo: data })} />
+          ))}
         </div>
       </section>
       <Gallery />
@@ -162,6 +263,12 @@ function Index() {
         </div>
       </section>
       <footer className="border-t py-8 text-center text-sm text-muted-foreground">© 2026 Робоклуб Орион Джуниър · СУ „Любен Каравелов“, Добрич</footer>
+      {shown && openMember && (
+        <MemberModal
+          name={openMember} i={MEMBERS.indexOf(openMember)} member={shown}
+          onChange={(p) => patch(openMember, p)} onClose={() => setOpenMember(null)}
+        />
+      )}
     </main>
   );
 }
