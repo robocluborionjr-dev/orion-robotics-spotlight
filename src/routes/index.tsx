@@ -207,6 +207,39 @@ function AboutText() {
   return <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder="Напишете нещо за клуба..." className="mt-6 w-full resize-y rounded-lg border bg-card px-4 py-3 outline-none focus:border-primary" />;
 }
 
+function AboutPhoto() {
+  const [photo, setPhoto] = useStored<string>("about-photo", "");
+  const [zoom, setZoom] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <div className="mt-6">
+      <p className="text-xs uppercase tracking-widest text-muted-foreground">Снимка на клуба</p>
+      <input ref={ref} type="file" accept="image/*" hidden onChange={async (e) => {
+        const f = e.target.files?.[0];
+        if (f) setPhoto(await shrink(f, 1200));
+      }} />
+      {photo ? (
+        <div className="group relative mt-3 overflow-hidden rounded-lg border">
+          <img src={photo} alt="Снимка на клуба" onClick={() => setZoom(true)} className="max-h-96 w-full cursor-zoom-in object-cover" />
+          <div className="absolute right-3 top-3 flex gap-2 opacity-0 transition group-hover:opacity-100">
+            <button onClick={() => ref.current?.click()} className="rounded-full bg-background/80 px-4 py-2 text-xs transition hover:text-primary">Смени</button>
+            <button onClick={() => setPhoto("")} className="rounded-full bg-background/80 px-4 py-2 text-xs transition hover:text-primary">Премахни</button>
+          </div>
+        </div>
+      ) : (
+        <div onClick={() => ref.current?.click()} className="mt-3 cursor-pointer rounded-lg border-2 border-dashed p-10 text-center text-muted-foreground transition hover:border-primary">
+          Натисни тук, за да качиш снимка на клуба 📷
+        </div>
+      )}
+      {zoom && photo && (
+        <div onClick={() => setZoom(false)} className="animate-fadein fixed inset-0 z-50 flex items-center justify-center bg-background/90 p-6">
+          <img src={photo} alt="Снимка на клуба" className="max-h-full rounded-lg" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Index() {
   const [clicks, setClicks] = useState(0);
   const [team, setTeam] = useStored<Team>("team", EMPTY_TEAM);
@@ -254,6 +287,7 @@ function Index() {
       <section id="about" className="mx-auto max-w-6xl px-6 py-20">
         <h2 className="font-display text-3xl text-primary">За нас</h2>
         <AboutText />
+        <AboutPhoto />
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {[["⚙️", "Конструиране", "Сглобяваме роботи от идея до движение."], ["💻", "Програмиране", "Даваме им мозък с код и сензори."], ["🏆", "Състезания", "Представяме Добрич с гордост."]].map(([e, t, d]) => (
             <div key={t} className="rounded-lg border bg-card p-8 transition hover:-translate-y-1 hover:border-primary">
