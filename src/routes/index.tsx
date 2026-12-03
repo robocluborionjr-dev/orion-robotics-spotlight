@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { shrink } from "@/lib/image";
-import { useStored } from "@/lib/use-stored";
+import { GALLERY, TEAM, type Member } from "@/lib/club-content";
 import { FacebookLink } from "@/components/facebook-link";
 
 export const Route = createFileRoute("/")({
@@ -26,22 +25,8 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const MEMBERS = ["Георги Петров", "Мартин Донев", "Валентин Илиев", "Християн Николов"];
 const COLORS = ["bg-primary", "bg-secondary", "bg-accent", "bg-primary"];
 const colorOf = (i: number) => COLORS[i] ?? "bg-primary";
-
-type Member = { role: string; skills: string; photo: string };
-type Team = Record<string, Member>;
-
-const mergeMember = (base: Member | undefined, p: Partial<Member> = {}): Member => ({
-  role: p.role ?? base?.role ?? "",
-  skills: p.skills ?? base?.skills ?? "",
-  photo: p.photo ?? base?.photo ?? "",
-});
-
-const EMPTY_TEAM: Team = Object.fromEntries(
-  MEMBERS.map((m) => [m, mergeMember(undefined)] as [string, Member]),
-);
 
 function Robot() {
   const [pos, setPos] = useState({ x: 0, y: 0 });
@@ -77,43 +62,18 @@ function Robot() {
   );
 }
 
-function Avatar({
-  member,
-  name,
-  color,
-  size,
-}: {
-  member: Member;
-  name: string;
-  color: string;
-  size: string;
-}) {
-  const initials = name.split(" ").map((p) => p.charAt(0)).join("");
+function Avatar({ member, color, size }: { member: Member; color: string; size: string }) {
   if (member.photo)
-    return <img src={member.photo} alt={name} className={`${size} rounded-full object-cover`} />;
+    return <img src={member.photo} alt={member.name} className={`${size} rounded-full object-cover`} />;
+  const initials = member.name.split(" ").map((p) => p.charAt(0)).join("");
   return (
-    <div
-      className={`${size} flex items-center justify-center rounded-full ${color} font-display text-primary-foreground`}
-    >
+    <div className={`${size} flex items-center justify-center rounded-full ${color} font-display text-primary-foreground`}>
       {initials}
     </div>
   );
 }
 
-function MemberCard({
-  name,
-  i,
-  member,
-  onOpen,
-  onPhoto,
-}: {
-  name: string;
-  i: number;
-  member: Member;
-  onOpen: () => void;
-  onPhoto: (data: string) => void;
-}) {
-  const ref = useRef<HTMLInputElement>(null);
+function MemberCard({ member, i, onOpen }: { member: Member; i: number; onOpen: () => void }) {
   return (
     <div
       role="button"
@@ -127,34 +87,12 @@ function MemberCard({
       }}
       className="group cursor-pointer rounded-lg border bg-card p-6 text-left backdrop-blur transition hover:-translate-y-2 hover:glow focus:outline-none focus-visible:border-primary"
     >
-      <div className="relative mx-auto w-fit">
-        <Avatar member={member} name={name} color={colorOf(i)} size="h-28 w-28 text-3xl" />
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            ref.current?.click();
-          }}
-          title="Качи снимка"
-          className="absolute -bottom-1 -right-1 rounded-full border bg-background p-2 text-xs transition hover:scale-110"
-        >
-          📷
-        </button>
-        <input
-          ref={ref}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (f) onPhoto(await shrink(f, 300));
-          }}
-        />
+      <div className="mx-auto w-fit">
+        <Avatar member={member} color={colorOf(i)} size="h-28 w-28 text-3xl" />
       </div>
-      <h3 className="mt-4 text-center font-display text-lg">{name}</h3>
-      <p className="mt-2 text-center text-sm text-secondary">{member.role || "Попълни роля..."}</p>
-      <p className="mt-2 line-clamp-3 text-center text-sm text-muted-foreground">
-        {member.skills || "Попълни способности..."}
-      </p>
+      <h3 className="mt-4 text-center font-display text-lg">{member.name}</h3>
+      <p className="mt-2 text-center text-sm text-secondary">{member.role}</p>
+      <p className="mt-2 line-clamp-3 text-center text-sm text-muted-foreground">{member.skills}</p>
       <p className="mt-4 text-center text-xs text-muted-foreground opacity-0 transition group-hover:opacity-100">
         Натисни за профил →
       </p>
@@ -162,20 +100,7 @@ function MemberCard({
   );
 }
 
-function MemberModal({
-  name,
-  i,
-  member,
-  onChange,
-  onClose,
-}: {
-  name: string;
-  i: number;
-  member: Member;
-  onChange: (patch: Partial<Member>) => void;
-  onClose: () => void;
-}) {
-  const ref = useRef<HTMLInputElement>(null);
+function MemberModal({ member, i, onClose }: { member: Member; i: number; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -193,7 +118,7 @@ function MemberModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Профил: ${name}`}
+      aria-label={`Профил: ${member.name}`}
       onClick={onClose}
       className="animate-fadein fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-4 backdrop-blur-sm"
     >
@@ -209,62 +134,16 @@ function MemberModal({
           ✕
         </button>
         <div className="flex flex-col items-center gap-6 md:flex-row md:items-start">
-          <div className="shrink-0 text-center">
-            <div className="mx-auto w-fit glow rounded-full">
-              <Avatar member={member} name={name} color={colorOf(i)} size="h-40 w-40 text-5xl" />
-            </div>
-            <input
-              ref={ref}
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (f) onChange({ photo: await shrink(f, 600) });
-              }}
-            />
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <button
-                onClick={() => ref.current?.click()}
-                className="rounded-full bg-secondary px-4 py-2 font-display text-xs text-primary-foreground transition hover:scale-105"
-              >
-                Качи снимка
-              </button>
-              {member.photo && (
-                <button
-                  onClick={() => onChange({ photo: "" })}
-                  className="rounded-full border px-4 py-2 text-xs transition hover:border-primary"
-                >
-                  Премахни
-                </button>
-              )}
-            </div>
+          <div className="mx-auto w-fit shrink-0 rounded-full glow">
+            <Avatar member={member} color={colorOf(i)} size="h-40 w-40 text-5xl" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              Профил на член
-            </p>
-            <h3 className="mt-1 font-display text-2xl text-primary">{name}</h3>
-            <label className="mt-5 block text-xs uppercase tracking-widest text-muted-foreground">
-              Роля в отбора
-            </label>
-            <input
-              value={member.role}
-              onChange={(e) => onChange({ role: e.target.value })}
-              placeholder="Напр. водач на екипа, пилот, инженер..."
-              className="mt-1 w-full rounded-md border bg-background/60 px-3 py-2 text-sm text-secondary outline-none focus:border-primary"
-            />
-            <label className="mt-4 block text-xs uppercase tracking-widest text-muted-foreground">
-              Способности
-            </label>
-            <textarea
-              value={member.skills}
-              onChange={(e) => onChange({ skills: e.target.value })}
-              rows={6}
-              placeholder="Програмиране, конструиране, сглобяване, механика, сензори..."
-              className="mt-1 w-full resize-y rounded-md border bg-background/60 px-3 py-2 text-sm outline-none focus:border-primary"
-            />
-            <p className="mt-3 text-xs text-muted-foreground">Всичко се запазва автоматично.</p>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Профил на член</p>
+            <h3 className="mt-1 font-display text-2xl text-primary">{member.name}</h3>
+            <p className="mt-5 text-xs uppercase tracking-widest text-muted-foreground">Роля в отбора</p>
+            <p className="mt-1 text-secondary">{member.role}</p>
+            <p className="mt-4 text-xs uppercase tracking-widest text-muted-foreground">Способности</p>
+            <p className="mt-1 whitespace-pre-line">{member.skills}</p>
           </div>
         </div>
       </div>
@@ -273,59 +152,23 @@ function MemberModal({
 }
 
 function Gallery() {
-  const [photos, setPhotos] = useStored<string[]>("gallery", []);
   const [open, setOpen] = useState<string | null>(null);
-  const ref = useRef<HTMLInputElement>(null);
   return (
     <section id="gallery" className="mx-auto max-w-6xl px-6 py-20">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="font-display text-3xl text-primary">Галерия</h2>
-        <button
-          onClick={() => ref.current?.click()}
-          className="rounded-full bg-secondary px-6 py-3 font-display text-sm text-primary-foreground transition hover:scale-105"
-        >
-          + Качи снимки
-        </button>
-        <input
-          ref={ref}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={async (e) => {
-            const files = Array.from(e.target.files ?? []);
-            const added = await Promise.all(files.map((f) => shrink(f, 1000)));
-            setPhotos([...photos, ...added]);
-          }}
-        />
+      <h2 className="font-display text-3xl text-primary">Галерия</h2>
+      <div className="mt-8 columns-2 gap-4 md:columns-3">
+        {GALLERY.map((p) => (
+          <div key={p} className="group mb-4 overflow-hidden rounded-lg">
+            <img
+              src={p}
+              loading="lazy"
+              onClick={() => setOpen(p)}
+              className="w-full cursor-zoom-in transition duration-500 group-hover:scale-110"
+              alt="Снимка на отбора"
+            />
+          </div>
+        ))}
       </div>
-      {photos.length === 0 ? (
-        <div
-          onClick={() => ref.current?.click()}
-          className="mt-8 cursor-pointer rounded-lg border-2 border-dashed p-16 text-center text-muted-foreground hover:border-primary"
-        >
-          Натисни тук, за да качиш снимки на отбора 📸
-        </div>
-      ) : (
-        <div className="mt-8 columns-2 gap-4 md:columns-3">
-          {photos.map((p, i) => (
-            <div key={i} className="group relative mb-4 overflow-hidden rounded-lg">
-              <img
-                src={p}
-                onClick={() => setOpen(p)}
-                className="w-full cursor-zoom-in transition duration-500 group-hover:scale-110"
-                alt="Снимка на отбора"
-              />
-              <button
-                onClick={() => setPhotos(photos.filter((_, j) => j !== i))}
-                className="absolute right-2 top-2 rounded-full bg-background/80 px-3 py-1 text-xs opacity-0 group-hover:opacity-100"
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
       {open && (
         <div
           onClick={() => setOpen(null)}
@@ -340,13 +183,8 @@ function Gallery() {
 
 function Index() {
   const [clicks, setClicks] = useState(0);
-  const [team, setTeam] = useStored<Team>("team", EMPTY_TEAM);
-  const [openMember, setOpenMember] = useState<string | null>(null);
-
-  const patch = (name: string, p: Partial<Member>) =>
-    setTeam({ ...team, [name]: mergeMember(team[name], p) });
-
-  const shown = openMember ? mergeMember(team[openMember]) : null;
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
+  const shown = openIdx === null ? undefined : TEAM[openIdx];
 
   return (
     <main className="overflow-hidden">
@@ -391,33 +229,18 @@ function Index() {
 
       <section id="team" className="mx-auto max-w-6xl px-6 py-20">
         <h2 className="font-display text-3xl text-primary">Нашият отбор</h2>
-        <p className="mt-2 text-muted-foreground">
-          Натисни картичка, за да видиш профила със снимка, роля и способности.
-        </p>
+        <p className="mt-2 text-muted-foreground">Натисни картичка, за да видиш профила.</p>
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {MEMBERS.map((m, i) => (
-            <MemberCard
-              key={m}
-              name={m}
-              i={i}
-              member={mergeMember(team[m])}
-              onOpen={() => setOpenMember(m)}
-              onPhoto={(data) => patch(m, { photo: data })}
-            />
+          {TEAM.map((m, i) => (
+            <MemberCard key={m.name} member={m} i={i} onOpen={() => setOpenIdx(i)} />
           ))}
         </div>
       </section>
 
       <Gallery />
 
-      {shown && openMember && (
-        <MemberModal
-          name={openMember}
-          i={MEMBERS.indexOf(openMember)}
-          member={shown}
-          onChange={(p) => patch(openMember, p)}
-          onClose={() => setOpenMember(null)}
-        />
+      {shown && openIdx !== null && (
+        <MemberModal member={shown} i={openIdx} onClose={() => setOpenIdx(null)} />
       )}
     </main>
   );

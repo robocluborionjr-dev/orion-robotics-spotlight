@@ -155,54 +155,9 @@ function SiteFooter() {
         label="Facebook групата ни"
         className="inline-flex items-center gap-2 font-display text-xs uppercase tracking-widest text-secondary transition hover:text-primary"
       />
-      <button
-        onClick={() => {
-          const data: Record<string, unknown> = {};
-          for (const k of ["team", "gallery", "about-text", "about-photo", "competitions"]) {
-            const raw = localStorage.getItem(k);
-            if (raw) data[k] = JSON.parse(raw);
-          }
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-          a.download = "orion-danni.json";
-          a.click();
-        }}
-        className="mt-3 block w-full text-xs underline transition hover:text-primary"
-      >
-        💾 Изтегли данните на клуба
-      </button>
       <p className="mt-3">© 2026 Робоклуб Орион Джуниър · СУ „Любен Каравелов“, Добрич</p>
     </footer>
   );
-}
-
-const CLUB_KEYS = ["team", "gallery", "about-text", "about-photo", "competitions"];
-
-/**
- * Dev-only: posts this browser's saved club content to the sandbox once, so it
- * can be baked into the site. Removed together with the collect route.
- */
-function DataCollector() {
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        const data: Record<string, unknown> = {};
-        for (const k of CLUB_KEYS) {
-          const raw = localStorage.getItem(k);
-          if (raw) data[k] = JSON.parse(raw);
-        }
-        void fetch("/api/public/collect", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
-        });
-      } catch {
-        /* nothing saved here */
-      }
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, []);
-  return null;
 }
 
 function RootComponent() {
@@ -210,7 +165,6 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <DataCollector />
       <SiteNav />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
