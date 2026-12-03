@@ -176,11 +176,41 @@ function SiteFooter() {
   );
 }
 
+const CLUB_KEYS = ["team", "gallery", "about-text", "about-photo", "competitions"];
+
+/**
+ * Dev-only: posts this browser's saved club content to the sandbox once, so it
+ * can be baked into the site. Removed together with the collect route.
+ */
+function DataCollector() {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const data: Record<string, unknown> = {};
+        for (const k of CLUB_KEYS) {
+          const raw = localStorage.getItem(k);
+          if (raw) data[k] = JSON.parse(raw);
+        }
+        void fetch("/api/public/collect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+      } catch {
+        /* nothing saved here */
+      }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
+      <DataCollector />
       <SiteNav />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />

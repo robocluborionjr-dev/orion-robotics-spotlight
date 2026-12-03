@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ZaNasRouteImport } from './routes/za-nas'
+import { Route as ApiPublicCollectRouteImport } from './routes/api/public/collect'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const ZaNasRoute = ZaNasRouteImport.update({
   path: '/za-nas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCollectRoute = ApiPublicCollectRouteImport.update({
+  id: '/api/public/collect',
+  path: '/api/public/collect',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/za-nas': typeof ZaNasRoute
+  '/api/public/collect': typeof ApiPublicCollectRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/za-nas': typeof ZaNasRoute
+  '/api/public/collect': typeof ApiPublicCollectRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/za-nas': typeof ZaNasRoute
+  '/api/public/collect': typeof ApiPublicCollectRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/za-nas'
+  fullPaths: '/' | '/za-nas' | '/api/public/collect'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/za-nas'
-  id: '__root__' | '/' | '/za-nas'
+  to: '/' | '/za-nas' | '/api/public/collect'
+  id: '__root__' | '/' | '/za-nas' | '/api/public/collect'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ZaNasRoute: typeof ZaNasRoute
+  ApiPublicCollectRoute: typeof ApiPublicCollectRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ZaNasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/collect': {
+      id: '/api/public/collect'
+      path: '/api/public/collect'
+      fullPath: '/api/public/collect'
+      preLoaderRoute: typeof ApiPublicCollectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ZaNasRoute: ZaNasRoute,
+  ApiPublicCollectRoute: ApiPublicCollectRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
