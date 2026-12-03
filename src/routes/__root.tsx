@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { FacebookLink } from "@/components/facebook-link";
 
 function NotFoundComponent() {
   return (
@@ -137,6 +138,10 @@ function SiteNav() {
           >
             За нас
           </Link>
+          <FacebookLink
+            label="Facebook"
+            className="inline-flex items-center gap-2 transition hover:text-primary"
+          />
         </div>
       </div>
     </nav>
@@ -146,7 +151,11 @@ function SiteNav() {
 function SiteFooter() {
   return (
     <footer className="border-t py-8 text-center text-sm text-muted-foreground">
-      © 2026 Робоклуб Орион Джуниър · СУ „Любен Каравелов“, Добрич
+      <FacebookLink
+        label="Facebook групата ни"
+        className="inline-flex items-center gap-2 font-display text-xs uppercase tracking-widest text-secondary transition hover:text-primary"
+      />
+      <p className="mt-3">© 2026 Робоклуб Орион Джуниър · СУ „Любен Каравелов“, Добрич</p>
     </footer>
   );
 }

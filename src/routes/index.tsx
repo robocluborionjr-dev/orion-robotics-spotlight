@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { shrink } from "@/lib/image";
 import { useStored } from "@/lib/use-stored";
+import { FacebookLink } from "@/components/facebook-link";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -372,6 +373,10 @@ function Index() {
               >
                 Къде сме ходили →
               </a>
+              <FacebookLink
+                label="Facebook група"
+                className="rounded-full border px-6 py-3 text-sm transition hover:border-primary"
+              />
               <button
                 onClick={() => setClicks(clicks + 1)}
                 className="rounded-full border px-6 py-3 text-sm transition hover:border-primary"
