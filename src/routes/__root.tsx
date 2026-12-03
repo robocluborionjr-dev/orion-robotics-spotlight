@@ -116,13 +116,50 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function SiteNav() {
+  return (
+    <nav className="fixed inset-x-0 top-0 z-40 border-b bg-background/70 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <Link to="/" className="font-display text-primary">
+          ОРИОН JR
+        </Link>
+        <div className="flex gap-6 text-sm text-muted-foreground">
+          <a href="/#team" className="transition hover:text-primary">
+            Отбор
+          </a>
+          <a href="/#gallery" className="transition hover:text-primary">
+            Галерия
+          </a>
+          <Link
+            to="/za-nas"
+            className="transition hover:text-primary"
+            activeProps={{ className: "text-primary" }}
+          >
+            За нас
+          </Link>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+function SiteFooter() {
+  return (
+    <footer className="border-t py-8 text-center text-sm text-muted-foreground">
+      © 2026 Робоклуб Орион Джуниър · СУ „Любен Каравелов“, Добрич
+    </footer>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SiteNav />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <SiteFooter />
     </QueryClientProvider>
   );
 }
